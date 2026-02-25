@@ -1,0 +1,44 @@
+version: "3.8"
+
+services:
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  indexer:
+    build:
+      context: .
+      dockerfile: Dockerfile.indexer
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./storage:/app/storage
+    environment:
+      - REDIS_HOST=redis
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+      - indexer
+    environment:
+      - REDIS_HOST=redis
+      - INDEXER_URL=http://indexer:8001
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    depends_on:
+      - redis
+      - indexer
+    environment:
+      - REDIS_HOST=redis
+      - INDEXER_URL=http://indexer:8001/index
+    deploy:
+      replicas: 2

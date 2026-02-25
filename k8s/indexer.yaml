@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: indexer-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: indexer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: indexer
+  template:
+    metadata:
+      labels:
+        app: indexer
+    spec:
+      containers:
+        - name: indexer
+          image: google-mvp-indexer:latest # Note: Requires local image or registry
+          ports:
+            - containerPort: 8001
+          volumeMounts:
+            - name: storage
+              mountPath: /app/storage
+          env:
+            - name: REDIS_HOST
+              value: "redis"
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: indexer-storage
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: indexer
+spec:
+  ports:
+    - port: 8001
+  selector:
+    app: indexer

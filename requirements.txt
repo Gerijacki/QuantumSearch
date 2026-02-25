@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+redis
+httpx
+beautifulsoup4
+pydantic
+aiofiles
+python-multipart
